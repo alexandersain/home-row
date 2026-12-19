@@ -4,7 +4,9 @@ A minimalist touch-typing game with a dark grey look and a red accent. The whole
 
 ## Play
 
-Open `index.html` in a browser on a computer with a physical QWERTY keyboard. Click the page once, then start typing.
+**Play online: https://alexandersain.github.io/home-row/**
+
+You need a computer with a physical QWERTY keyboard. Click the page once, then start typing. You can also download `index.html` and open it in any browser.
 
 ## How it works
 
