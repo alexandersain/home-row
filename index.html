@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home row</title>
+<meta name="claude:search" content="A minimalist touch-typing game in a dark grey theme with grey text that turns white as you type and a red accent. You type short lines of words while an on-screen keyboard shows which finger owns each key; letters unlock one at a time once each is fast and accurate, hints fade as keys are learned, and a small box pops up to check your eyes are on the screen. Each round ends with speed, accuracy, consistency, rollover and a per-second chart of speed and errors, like keybr or a typing test.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@500&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#313231;--alt:#2a2b2a;--key:#393a3a;--line:#3c3e3d;--sub:#666a6b;--ink:#a4a097;--hi:#cdc9be;--white:#f7f5f1;--acc:#cc5139;--bad:#e2566a;--pk:#b4718f;--rg:#b89d5d;--md:#6ea18a;--ix:#7589ba}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Roboto Mono",ui-monospace,monospace;overflow-x:clip;min-height:100vh;display:grid;grid-template-rows:auto 1fr auto}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+::selection{background:var(--acc);color:var(--bg)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="idle">
+
+<style>
+header{width:100%;max-width:1100px;margin:0 auto;padding:22px 20px 0;display:grid;gap:16px}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 20px}
+.logo small{display:block;font-size:13px;line-height:1;color:var(--sub);margin-left:2px}
+h1{font:500 32px/1.05 "Lexend Deca",sans-serif;margin:0;color:var(--hi);letter-spacing:-.01em}
+#today{font-size:13px;color:var(--sub);text-align:right}
+#today b{font-weight:400;color:var(--acc)}
+#cfg{justify-self:center;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 2px;background:var(--alt);border-radius:8px;padding:3px 12px;font-size:13px}
+#cfg span{color:var(--sub);padding:0 6px}
+#cfg button{min-height:38px;padding:0 6px;color:var(--sub);transition:color .15s}
+#cfg button:hover{color:var(--hi)}
+#cfg button.on{color:var(--acc)}
+#cfg i{width:4px;height:20px;border-radius:2px;background:var(--bg);margin:0 8px}
+#letters{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px}
+#letters span{color:var(--sub);font-size:13px;margin:0 8px}
+#letters span b{font-weight:400;color:var(--ink)}
+#letters button{position:relative;width:30px;height:38px;border-radius:6px;font-size:16px;color:var(--sub);opacity:.5;transition:color .15s}
+#letters button.on{opacity:1;color:var(--ink)}
+#letters button.on::after{content:"";position:absolute;left:7px;right:7px;bottom:4px;height:2px;border-radius:1px;background:linear-gradient(to right,var(--ink) var(--r),var(--key) var(--r))}
+#letters button.ready{color:var(--white)}
+#letters button.ready::after{background:var(--acc)}
+#letters button.focus{color:var(--bg);background:var(--acc)}
+#letters button.focus::after{background:linear-gradient(to right,var(--bg) var(--r),#9a3f2d var(--r))}
+#letters button:hover{opacity:1;color:var(--hi)}
+</style>
+<header>
+  <div class="top">
+    <div class="logo"><small>learn to touch type</small><h1>home row</h1></div>
+    <div id="today">no practice yet today</div>
+  </div>
+  <div id="cfg" aria-label="Settings"></div>
+  <div id="letters" aria-label="Unlocked letters and how ready each one is"></div>
+</header>
+
+<style>
+main{width:100%;max-width:1100px;margin:0 auto;padding:18px 20px 8px;display:flex;flex-direction:column;justify-content:center;gap:16px}
+#stage{position:relative;max-width:980px;width:100%;margin:0 auto;min-height:240px;display:grid;align-content:center;padding:36px 0}
+#bar{display:flex;gap:24px;color:var(--acc);font-size:clamp(18px,2.2vw,24px);line-height:1.2;min-height:34px}
+#bar small{color:var(--sub);font-size:13px;margin-left:6px}
+#tip{margin:0 0 6px;color:var(--sub);font-size:14px;transition:opacity .3s}
+#tip.gone{opacity:0}
+.done #bar,.done #tip{display:none}
+#text{font:400 clamp(21px,2.8vw,30px)/1.65 "Roboto Mono",monospace;color:var(--sub);transition:filter .2s,opacity .2s}
+#text .w{white-space:nowrap}
+#text i{font-style:normal;display:inline-block;position:relative;border-radius:3px}
+#text .sp{white-space:pre;min-width:.6em}
+#text .ok{color:var(--white)}
+#text .bad{color:var(--bad)}
+#text .sp.bad{box-shadow:inset 0 -2px var(--bad)}
+#text .cur::before{content:"";position:absolute;left:-1px;top:16%;bottom:16%;width:3px;border-radius:2px;background:var(--acc)}
+.idle #text .cur::before{animation:blink 1s step-end infinite}
+@keyframes blink{50%{opacity:0}}
+#text .shake{animation:shake .18s;color:var(--bad);background:color-mix(in srgb,var(--bad) 20%,transparent)}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.away #text,.away #tip,.blocked #text{filter:blur(5px);opacity:.35}
+#away,#block{position:absolute;inset:0;display:none;place-items:center;text-align:center;color:var(--hi);font-size:15px;cursor:pointer;padding:0 20px}
+#block{background:color-mix(in srgb,var(--bg) 80%,transparent);border-radius:12px}
+#block p{margin:0;line-height:1.8}
+#block b{color:var(--acc);font-weight:500}
+.away #away{display:grid}
+.blocked:not(.away) #block{display:grid}
+#probe{position:absolute;width:36px;height:36px;border-radius:7px;background:var(--acc);color:var(--bg);display:grid;place-items:center;font:500 20px "Roboto Mono",monospace;transform:translateX(-50%);animation:pop .15s ease-out}
+#probe[hidden]{display:none}
+@keyframes pop{from{transform:translateX(-50%) scale(.6);opacity:0}}
+#result{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 32px;align-items:center}
+#result[hidden],#text[hidden]{display:none}
+.st{display:grid;gap:14px}
+.st div,.row2 div{display:grid;gap:6px}
+.st span,.row2 span{color:var(--sub);font-size:clamp(15px,1.7vw,20px);line-height:1}
+.st b{font-weight:400;font-size:clamp(44px,6vw,64px);line-height:1;color:var(--acc)}
+.st small{color:var(--sub);font-size:13px}
+.chartbox{display:grid;gap:4px}
+#chart{width:100%;height:190px;display:block;overflow:visible}
+#chart .g{stroke:var(--line);stroke-width:1}
+#chart text{fill:var(--sub);font:12px "Roboto Mono",monospace}
+#chart .lw{stroke:var(--ink);stroke-width:3;fill:none;stroke-linecap:round}
+#chart .lb{stroke:var(--sub);stroke-width:2;fill:none;stroke-linecap:round}
+#chart .dot{fill:var(--ink)}
+#chart .ex{stroke:var(--acc);stroke-width:2.2;stroke-linecap:round}
+.ckey{font-size:12px;color:var(--sub);display:flex;gap:16px;justify-content:flex-end}
+.ckey b{font-weight:400;color:var(--ink)}
+.ckey em{font-style:normal;color:var(--acc)}
+.row2{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:16px clamp(22px,4vw,52px);margin-top:12px}
+.row2 b{font-weight:400;font-size:clamp(22px,2.6vw,32px);line-height:1;color:var(--ink)}
+#rS i{font-style:normal;color:var(--key)}
+#rS i.lit{color:var(--acc)}
+.verdict{grid-column:1/-1;margin-top:16px}
+.verdict p{margin:0}
+#rTitle{color:var(--acc);font-size:18px}
+#rMsg,#rDay{margin-top:2px;max-width:700px}
+#rDay{color:var(--white)}
+#rMiss{color:var(--sub);font-size:14px;margin-top:6px}
+.next{color:var(--sub);font-size:13px;margin-top:14px}
+kbd{font:400 12px "Roboto Mono",monospace;background:var(--sub);color:var(--bg);border-radius:4px;padding:2px 6px}
+@media (max-width:640px){#result{grid-template-columns:minmax(0,1fr)}.st{grid-auto-flow:column;justify-content:start;gap:32px}}
+</style>
+<main>
+  <div id="stage">
+    <div id="bar" aria-live="off"><span><span id="lw">–</span><small>wpm</small></span><span><span id="la">–</span><small>acc</small></span><span><span id="ls">0</span><small>streak</small></span></div>
+    <p id="tip"></p>
+    <div id="text"></div>
+    <div id="result" hidden>
+      <div class="st"><div><span>wpm</span><b id="rW">0</b><small id="rTrend"></small></div><div><span>acc</span><b id="rA">0%</b></div></div>
+      <div class="chartbox">
+        <svg id="chart" role="img" aria-label="Speed and errors for each second of the round"></svg>
+        <div class="ckey"><b>━ wpm</b><span>━ burst</span><em>× errors</em></div>
+      </div>
+      <div class="row2">
+        <div><span>time</span><b id="rT">0s</b></div>
+        <div><span>characters</span><b id="rC">0/0</b></div>
+        <div><span>consistency</span><b id="rK">0%</b></div>
+        <div><span>rollover</span><b id="rR">0%</b></div>
+        <div><span>eyes up</span><b id="rE">–</b></div>
+        <div><span>top streak</span><b id="rSt">0</b></div>
+        <div><span>stars</span><b id="rS"></b></div>
+      </div>
+      <div class="verdict">
+        <p id="rTitle"></p>
+        <p id="rMsg"></p>
+        <p id="rDay"></p>
+        <p id="rMiss"></p>
+        <p class="next"><kbd>space</kbd> next round &nbsp;&nbsp; <kbd>esc</kbd> new text</p>
+      </div>
+    </div>
+    <div id="probe" hidden aria-hidden="true">;</div>
+    <div id="block"><p>you missed the eyes-up check.<br>press <b>;</b> with your right pinky to keep going</p></div>
+    <div id="away">click here or press any key to focus</div>
+  </div>
+</main>
+
+<style>
+#hint{text-align:center;font-size:14px;color:var(--sub);min-height:24px;margin:0 0 14px;visibility:hidden}
+.show-hint #hint,#hint.warn{visibility:visible}
+#hint b{color:var(--acc);font-weight:500;font-size:16px}
+#hint.warn,#hint.warn b{color:var(--bad)}
+#kb{--k:clamp(26px,6.6vw,62px);--g:clamp(4px,.7vw,7px);width:max-content;max-width:100%;margin:0 auto;display:grid;gap:var(--g)}
+.row{display:flex;gap:var(--g)}
+.row:nth-child(2){padding-left:calc(var(--k)*.3)}
+.row:nth-child(3){padding-left:calc(var(--k)*.85)}
+.row:nth-child(4){justify-content:center;padding-left:calc(var(--k)*.4)}
+.key{width:var(--k);height:var(--k);border-radius:calc(var(--k)*.14);display:grid;place-items:center;position:relative;font:400 calc(var(--k)*.3) "Roboto Mono",monospace;color:var(--ink);background:color-mix(in srgb,var(--f) 16%,var(--key));box-shadow:inset 0 -3px color-mix(in srgb,var(--f) 75%,var(--key));transition:transform .09s,opacity .25s,outline-color .15s,color .15s;outline:2px solid transparent;outline-offset:3px}
+.pk{--f:var(--pk)}.rg{--f:var(--rg)}.md{--f:var(--md)}.ix{--f:var(--ix)}.th{--f:var(--sub)}
+.key.sp{width:calc(var(--k)*5.4);font-size:13px;color:var(--sub)}
+.key.locked{opacity:.22}
+.key.home::after{content:"";position:absolute;bottom:20%;width:24%;height:2px;border-radius:2px;background:currentColor;opacity:.6}
+.key.weak::before{content:"";position:absolute;top:11%;right:11%;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.show-hint .key.want{outline-color:var(--acc);color:var(--hi);transform:translateY(-3px)}
+.key.hit{transform:scale(.9)}
+.key.no{outline-color:var(--bad)!important;animation:shake .18s}
+</style>
+<section aria-label="Keyboard">
+  <p id="hint">next: <b id="hk">a</b> · <span id="hf">left pinky</span></p>
+  <div id="kb" aria-hidden="true"></div>
+</section>
+
+<style>
+footer{max-width:1100px;width:100%;margin:0 auto;padding:26px 20px 20px;display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:center;color:var(--sub);font-size:13px}
+footer button{color:var(--sub);font-size:13px;min-height:24px;transition:color .15s}
+footer button:hover{color:var(--bad)}
+</style>
+<footer>
+  <span><kbd>esc</kbd> new text</span>
+  <span><kbd>space</kbd> next round</span>
+  <span>qwerty layout</span>
+  <span id="bestS">best streak 0</span>
+  <button id="reset" type="button">reset progress</button>
+</footer>
+
+<script>
+{
+const ORDER = 'asdfjkleirutonhgcmwypbvxqz'.split('');
+const HOME = 7;
+const ROWS = ['qwertyuiop', 'asdfghjkl;', 'zxcvbnm,./'];
+const FING = {q:'pk',a:'pk',z:'pk',p:'pk',';':'pk','/':'pk',w:'rg',s:'rg',x:'rg',o:'rg',l:'rg','.':'rg',e:'md',d:'md',c:'md',i:'md',k:'md',',':'md'};
+const NAME = {pk:'pinky', rg:'ring', md:'middle', ix:'index'};
+const LEFT = 'qwertasdfgzxcvb';
+const REACH = {e:'reach up from D',i:'reach up from K',r:'reach up from F',u:'reach up from J',t:'reach up and right from F',o:'reach up from L',n:'reach down and left from J',h:'reach left from J',g:'reach right from F',c:'reach down from D',m:'reach down from J',w:'reach up from S',y:'reach up and left from J',p:'reach up from the semicolon key',b:'reach down and right from F',v:'reach down from F',x:'reach down from S',q:'reach up from A',z:'reach down from A'};
+const GOALS = [15, 20, 25, 30, 35, 40, 50, 60];
+const DAILY = [10, 20, 30];
+const HINTS = {always:'always', fade:'fading', off:'off'};
+const HINT_ORDER = ['always', 'fade', 'off'];
+const TIPS = [
+  'fingers on the home row, thumbs on space. feel the bumps on f and j, then keep your eyes up here.',
+  'use the same finger for the same key every time, even when another finger feels faster.',
+  'a red ; box pops up now and then. press ; with your right pinky before it fades.',
+  'keep your hands still and let your fingers reach. come back to f and j after each word.',
+  'touch type everything you write today, not just here. switching back to looking undoes the practice.'
+];
+const fingerOf = k => k === ' ' ? 'thumb' : (LEFT.includes(k) ? 'left ' : 'right ') + NAME[FING[k] || 'ix'];
+const cls = k => k === ' ' ? 'th' : (FING[k] || 'ix');
+
+const WORDS = ('a ad add adds all alas as ask asks dad dads fad fads fall falls flask flasks lad lads lass sad salad salads sass alfalfa ' +
+'see sea seas seed seeds feed feeds fee fees feel feels deal deals sale sales safe self else less leaf lake lakes desk desks jade fake flee fled led sled sleds seal seals sell sells ease eased lead leads lease kale keel leak leaks sake seek seeks sleek deed deeds dead flea fleas fade fades faded false fell jell elk elks asked ' +
+'is if kid kids lid lids slid side sides said aid sail sails fail fails jail kill kills fill fills skill skills skid skids like likes liked life file files ski skis skied idle idea ideas ideal dial died dies lied field fields kiss slide sea filled failed sailed killed jailed ideals disk disks dish lie lies dike fiddle kiddie ' +
+'red read reads rid ride rides rise raise raised rare dare fare far jar jars arid fire fires fired dire sir liar fear fears dear rear ear ears real reef rifle lark dark ark dress drill fried fries rider risk risks free freed sea rides drake fair fairs air airs aired hair rail rails raid laser laid dial sides darker earlier ready frail drier ' +
+'us use used uses fuse fused sue due dues duel dual fur fuel full rule rules ruled rude sure lure lurk jerk juke dusk usual surf fulfil skull ultra fluid fluids sauer issue issues fused rural ruler rulers drug drugs aqua uke rusk dukes laud fraud fraudulent jail sir sure rude kudu ' +
+'the be of and to in he have it that for they i with as not on she at by this we you do but from or which one would all will there say who make when can more if no man out other so what time up go about than into could state only new year some take come these know see use get like then first any work now may such give over think most even find day also after way many must look before great back through long where much should well people down own just because good each those feel seem how high too place little world very still nation hand old life tell write become here show house both between need mean call develop under last right move thing general school never same another begin while number part turn real leave might want point form off child few small since against ask late home interest large person end open public follow during present without again hold govern around possible head consider word program problem however lead system set order eye plan run keep face fact group play stand increase early course change help line ' +
+'city side kind four nothing case free light idea question young night water area money story study book room mother father family friend game power hour car air door art war body law rest table field heart color black white red blue green fire tree land sun sky rain snow wind star moon bird fish dog cat horse food bread milk tea coffee egg salt sugar apple fruit garden flower grass rock stone hill river lake road street town country island ocean wave ship boat train plane bike walk talk sing dance jump read draw paint cook clean wash sleep dream wake laugh smile cry love hope wish fear joy glad happy calm quick slow fast near far deep wide tall short thin thick soft hard warm cold hot dry wet dark bright loud quiet sweet sour rich poor clear simple strong weak safe busy easy heavy fresh fine full empty brave wild ' +
+'able above across act add age ago agree ahead air allow almost alone along already always among animal answer appear arm army arrive bad bag ball bank base bear beat beauty bed behind believe below best better big bill blood board boy break bring brother build burn buy cake camp care carry catch cause cell center chair chance check chief choose circle class climb close cloud coast coat corn cost count cover cross crowd cut dear decide degree depend describe design detail die dinner direct doctor dollar drink drive drop duck dust ear earth east eat edge effect eight enough enter equal even event ever exact example except excite expect experience explain fair fall farm fat feet fell fight figure fill final finger finish fit five flat floor fly force forest forget fresh front gas gather gave glass gold gone grow guess guide hair half happen hat hear heat held hit hole horse huge human hunt hurry ice inch indeed iron island job join judge just key kill king knee knew lady language law lay learn least leg less let letter level lie lift list listen live lone lost lot low machine main major mark market master match matter meat meet melt metal method middle mile mind minute miss modern moment month morning mouth music name narrow natural nature neck neighbor nine noise noon nor north nose note notice noun object ocean office oil once operate oxygen page pair paper party pass past path pay people perhaps period pick picture piece pitch plain planet plant plate please poem pole pool position post pound practice prepare pretty print probable produce proper protect proud prove pull push put quart quiet quite race radio raise range rather reach ready reason record region remember repeat reply result ride ring rise rope rose round row rule safe sail same sand save scale science score seat second section seed select sell send sense sent serve settle seven shape share sharp sheet shell shine shoe shop shore shoulder shout sight sign silent silver similar sister sit six size skill skin slip smell snow soil soldier solve son song sort sound south space speak special speed spell spend spot spread spring square stay steam steel step stick stood stop store straight strange stream stretch student success suggest suit summer supply support surprise swim symbol tail teach team teeth temple ten term test thank thin third thought thousand three throw tie tiny tire together tone tool top total touch toward track trade travel trip trouble truck true try tube twenty two type uncle unit until usual valley value various verb view village visit voice vowel wait wall warm watch wear weather week weight west wheel whole wide wife win window wing winter wire woman wonder wood yard yellow yes yet young zero zone ' +
+'fresh red rides dear fried idea sauce juice fuel desk ladder sadder fiddle riddle silk slide slick quack quiz quilt queen quest quite quick zebra zoo zip zero lazy fizz buzz jazz maze size prize freeze fox box mix six wax tax next text extra exit oxen '
+).split(/\s+/).filter(w => /^[a-z]+$/.test(w));
+
+const BG = {};
+for (const w of WORDS) { let p = '^'; for (const c of w + '$') { const row = BG[p] || (BG[p] = {}); row[c] = (row[c] || 0) + 1; p = c; } }
+
+const SAVE = 'homerow.v1';
+const fresh = () => ({level: HOME, goal: 25, hints: 'fade', eyes: true, daily: 20, stats: {}, hist: [], best: 0, newKey: null, updated: 0});
+const tidy = o => {
+  const p = Object.assign(fresh(), o && typeof o === 'object' ? o : {});
+  p.level = Math.min(26, Math.max(HOME, p.level | 0));
+  if (!GOALS.includes(p.goal)) p.goal = 25;
+  if (p.hints === 'stuck') p.hints = 'fade';
+  if (!HINTS[p.hints]) p.hints = 'fade';
+  if (!DAILY.includes(p.daily)) p.daily = 20;
+  p.eyes = p.eyes !== false;
+  if (!p.stats || typeof p.stats !== 'object') p.stats = {};
+  for (const k in p.stats) {
+    const s = p.stats[k];
+    if (s.e == null) s.e = s.n ? s.t / s.n : 0;
+    if (s.r == null) s.r = s.h + s.m ? s.m / (s.h + s.m) : 0.1;
+    if (s.c == null) s.c = Math.min(s.n || 0, 15);
+  }
+  if (!Array.isArray(p.hist)) p.hist = [];
+  return p;
+};
+let P = (() => { try { return tidy(JSON.parse(localStorage.getItem(SAVE))); } catch (e) { return fresh(); } })();
+let remote = null;
+
+const $ = id => document.getElementById(id);
+const body = document.body, text = $('text'), result = $('result'), kb = $('kb'), chart = $('chart'), probe = $('probe');
+let R = null, spans = [], stuckT = 0;
+const down = new Set();
+
+function save() {
+  P.updated = Date.now();
+  try { localStorage.setItem(SAVE, JSON.stringify(P)); } catch (e) {}
+  if (remote) remote.set(JSON.parse(JSON.stringify(P))).catch(() => {});
+}
+const st = k => P.stats[k] || (P.stats[k] = {h: 0, m: 0, t: 0, n: 0, e: 0, r: 0.1, c: 0});
+const unlocked = () => new Set(ORDER.slice(0, P.level));
+const targetMs = () => 12000 / P.goal;
+const keyWpm = k => { const s = P.stats[k]; return s && s.e ? Math.round(12000 / s.e) : 0; };
+
+function readiness(k) {
+  const s = P.stats[k];
+  if (!s || !s.c || !s.e) return 0;
+  const speed = Math.min(1, targetMs() / s.e);
+  const acc = s.r <= 0.05 ? 1 : Math.max(0, 1 - (s.r - 0.05) * 6);
+  return Math.min(speed, acc, s.c / 15);
+}
+const isReady = k => readiness(k) >= 0.999;
+
+function avgMs() {
+  let t = 0, n = 0;
+  for (const k in P.stats) { t += P.stats[k].t; n += P.stats[k].n; }
+  return n > 20 ? t / n : 450;
+}
+function weakness(k, avg) {
+  const s = P.stats[k] || {h: 0, m: 0, t: 0, n: 0, e: 0, r: 0.1};
+  const sp = s.e ? s.e / avg : 1.3;
+  return s.r * 5 + sp;
+}
+function pickFocus(set) {
+  let best = null, br = 2;
+  for (const k of set) { const r = readiness(k); if (r < br - 1e-9) { br = r; best = k; } }
+  if (br < 0.999) return best;
+  const avg = avgMs();
+  let bw = -1;
+  for (const k of set) { const w = weakness(k, avg); if (w > bw) { bw = w; best = k; } }
+  return best;
+}
+function weakKeys() {
+  return [...unlocked()]
+    .filter(k => { const s = P.stats[k]; return s && s.c >= 10 && s.r > 0.06; })
+    .sort((a, b) => P.stats[b].r - P.stats[a].r).slice(0, 3);
+}
+function pseudo(set, focus) {
+  const opts = [...set];
+  for (let tries = 0; tries < 80; tries++) {
+    let w = '', p = '^';
+    while (w.length < 7) {
+      const row = BG[p] || {};
+      const items = opts.map(c => [c, (row[c] || 0) + 0.15]);
+      if (w.length >= 2) items.push(['$', (row.$ || 0) + 0.15]);
+      let r = Math.random() * items.reduce((a, b) => a + b[1], 0), pick = items[items.length - 1][0];
+      for (const [c, wt] of items) { if ((r -= wt) <= 0) { pick = c; break; } }
+      if (pick === '$') break;
+      w += pick; p = pick;
+    }
+    if (/(.)\1\1/.test(w) || (opts.some(c => 'aeiou'.includes(c)) && !/[aeiou]/.test(w))) continue;
+    if (w.length >= 2 && w.includes(focus)) return w;
+  }
+  return focus + opts[Math.random() * opts.length | 0] + focus;
+}
+function makeText() {
+  const set = unlocked(), focus = pickFocus(set);
+  const pool = [...new Set(WORDS.filter(w => [...w].every(c => set.has(c))))];
+  const withF = new Set(pool.filter(w => w.includes(focus)));
+  let guard = 0;
+  while (withF.size < 14 && guard++ < 200) withF.add(pseudo(set, focus));
+  const fw = [...withF];
+  while (pool.length < 20) pool.push(pseudo(set, focus));
+  const out = [];
+  let len = 0, prev = '';
+  guard = 0;
+  while (len < 80 && guard++ < 500) {
+    const src = Math.random() < 0.8 ? fw : pool;
+    const w = src[Math.random() * src.length | 0];
+    if (w === prev) continue;
+    out.push(w); prev = w; len += w.length + 1;
+  }
+  return {text: out.join(' '), focus};
+}
+
+function buildKb() {
+  const key = k => `<div class="key ${cls(k)}${k === 'f' || k === 'j' ? ' home' : ''}" data-k="${k === ';' ? 'semi' : k}">${k}</div>`;
+  kb.innerHTML = ROWS.map(r => `<div class="row">${[...r].map(key).join('')}</div>`).join('') +
+    `<div class="row"><div class="key sp th" data-k="space">space</div></div>`;
+}
+const keyEl = k => kb.querySelector(`[data-k="${k === ' ' ? 'space' : k === ';' ? 'semi' : CSS.escape(k)}"]`);
+function paintKb() {
+  const set = unlocked(), weak = new Set(weakKeys());
+  kb.querySelectorAll('.key').forEach(el => {
+    const k = el.dataset.k;
+    el.classList.toggle('locked', k !== 'space' && !set.has(k));
+    el.classList.toggle('weak', weak.has(k));
+  });
+}
+function paintCfg() {
+  const grp = (label, list, cur, attr, fmt = v => v) => `<span>${label}</span>` +
+    list.map(v => `<button type="button" data-${attr}="${v}" class="${cur === v ? 'on' : ''}">${fmt(v)}</button>`).join('');
+  $('cfg').innerHTML =
+    grp('hints', HINT_ORDER, P.hints, 'h', v => HINTS[v]) + '<i></i>' +
+    grp('eyes check', ['on', 'off'], P.eyes ? 'on' : 'off', 'e') + '<i></i>' +
+    grp('goal', GOALS, P.goal, 'g') + '<span>wpm</span><i></i>' +
+    grp('daily', DAILY, P.daily, 'd') + '<span>min</span>';
+}
+function paintLetters() {
+  const set = unlocked();
+  const ready = [...set].filter(isReady).length;
+  $('letters').innerHTML = '<span>letters</span>' + ORDER.map((k, i) => {
+    if (i >= P.level) return `<button type="button" data-i="${i}" title="locked · click to unlock up to here">${k}</button>`;
+    const r = readiness(k), s = P.stats[k];
+    const tip = s && s.c ? `${k}: ${keyWpm(k)} wpm, ${Math.round(s.r * 100)}% misses lately` : `${k}: not typed yet`;
+    return `<button type="button" data-i="${i}" style="--r:${Math.round(r * 100)}%" class="on${r >= 0.999 ? ' ready' : ''}${R && R.focus === k ? ' focus' : ''}" title="${tip}">${k}</button>`;
+  }).join('') + `<span><b>${ready}</b>/${set.size} ready</span>`;
+}
+const dayKey = t => new Date(t).toDateString();
+const secs = h => h.d || (h.w ? 960 / h.w : 0);
+function todayMins() {
+  const d = dayKey(Date.now());
+  return P.hist.filter(h => dayKey(h.t) === d).reduce((a, h) => a + secs(h), 0) / 60;
+}
+function dayStreak() {
+  const days = new Set(P.hist.map(h => dayKey(h.t)));
+  const t = new Date(); t.setHours(12, 0, 0, 0);
+  if (!days.has(t.toDateString())) t.setDate(t.getDate() - 1);
+  let n = 0;
+  while (days.has(t.toDateString())) { n++; t.setDate(t.getDate() - 1); }
+  return n;
+}
+function paintStats() {
+  const m = todayMins(), s = dayStreak();
+  $('today').innerHTML = (m > 0 ? `today <b>${m < 1 ? '&lt;1' : Math.floor(m)}</b>/${P.daily} min` : 'no practice yet today') +
+    (s > 0 ? ` · <b>${s}</b> day${s > 1 ? 's' : ''} in a row` : '');
+  $('bestS').textContent = `best streak ${P.best}`;
+}
+function paintAll() { paintCfg(); paintLetters(); paintKb(); paintStats(); }
+
+function setHint(on) { body.classList.toggle('show-hint', on); }
+function hintDelay(k) {
+  if (P.hints === 'always') return 0;
+  if (P.hints === 'off') return Infinity;
+  if (k === ' ') return 2500;
+  const s = P.stats[k];
+  if (!s || s.c < 8) return 800;
+  const r = readiness(k);
+  return r >= 0.999 ? Infinity : 800 + 3500 * r;
+}
+function armStuck() {
+  clearTimeout(stuckT);
+  if (!R || R.done || R.blocked) return;
+  const d = hintDelay(R.text[R.i]);
+  setHint(d === 0);
+  if (d > 0 && d < Infinity) stuckT = setTimeout(() => setHint(true), d);
+}
+function markWant() {
+  kb.querySelectorAll('.want').forEach(e => e.classList.remove('want'));
+  if (!R || R.done) return;
+  const k = R.text[R.i];
+  keyEl(k)?.classList.add('want');
+  $('hk').textContent = k === ' ' ? 'space' : k;
+  $('hf').textContent = fingerOf(k) + (k === ' ' ? '' : ' finger');
+}
+
+function stopProbe() {
+  if (!R) return;
+  clearTimeout(R.pt); R.pt = null;
+  if (R.probe) { R.probe = false; R.probes--; }
+  probe.hidden = true;
+}
+function scheduleProbe() {
+  if (!R || R.done || R.blocked || !P.eyes || R.pt || R.probe) return;
+  R.pt = setTimeout(showProbe, 6000 + Math.random() * 10000);
+}
+function showProbe() {
+  R.pt = null;
+  if (!R || R.done || R.blocked || !P.eyes || body.classList.contains('away')) return;
+  probe.style.left = (6 + Math.random() * 88) + '%';
+  probe.style.top = Math.random() < 0.5 ? '0px' : 'calc(100% - 36px)';
+  probe.hidden = false;
+  R.probe = true; R.probes++;
+  R.pt = setTimeout(missProbe, 2000);
+}
+function hitProbe(now) {
+  clearTimeout(R.pt); R.pt = null;
+  R.probe = false; R.eyes++;
+  probe.hidden = true;
+  R.last = now;
+  scheduleProbe();
+}
+function missProbe() {
+  R.pt = null; R.probe = false;
+  probe.hidden = true;
+  if (!R || R.done) return;
+  R.blocked = true; R.blockAt = performance.now();
+  clearTimeout(stuckT); setHint(false);
+  body.classList.add('blocked');
+}
+
+function newRound() {
+  stopProbe();
+  const g = makeText();
+  R = {text: g.text, focus: g.focus, i: 0, errs: 0, t0: 0, last: 0, pause: 0, miss: new Set(), missed: {}, streak: 0, top: 0,
+       ks: [], es: [], roll: 0, rollN: 0, probes: 0, eyes: 0, probe: false, pt: null, blocked: false, blockAt: 0, done: false, doneAt: 0};
+  text.innerHTML = g.text.split(' ').map(w => `<span class="w">${[...w].map(c => `<i>${c}</i>`).join('')}</span>`).join('<i class="sp"> </i>');
+  spans = [...text.querySelectorAll('i')];
+  spans[0].classList.add('cur');
+  text.hidden = false; result.hidden = true;
+  const tips = P.eyes ? TIPS : TIPS.filter(t => !t.includes('box'));
+  $('tip').textContent = tips[P.hist.length % tips.length];
+  $('tip').classList.remove('gone');
+  body.classList.add('idle'); body.classList.remove('done', 'blocked');
+  $('lw').textContent = '–'; $('la').textContent = '–'; $('ls').textContent = '0';
+  markWant(); armStuck(); paintLetters(); paintKb();
+}
+
+const elapsed = now => now - R.t0 - R.pause;
+function live(now) {
+  const n = R.i, mins = elapsed(now) / 60000;
+  $('lw').textContent = n >= 5 && mins > 0.02 ? Math.round(n / 5 / mins) : '–';
+  $('la').textContent = Math.round(n / Math.max(1, n + R.errs) * 100) + '%';
+  $('ls').textContent = R.streak;
+}
+function bump(k, bad) {
+  const el = keyEl(k);
+  if (!el) return;
+  el.classList.remove('hit', 'no'); void el.offsetWidth;
+  el.classList.add(bad ? 'no' : 'hit');
+  setTimeout(() => el.classList.remove('hit', 'no'), bad ? 220 : 110);
+}
+
+function series(T) {
+  const n = Math.max(1, Math.ceil(T / 1000 - 1e-9));
+  const cnt = Array(n).fill(0), err = Array(n).fill(0);
+  for (const x of R.ks) cnt[Math.max(0, Math.min(n - 1, Math.floor(x / 1000)))]++;
+  for (const x of R.es) err[Math.max(0, Math.min(n - 1, Math.floor(x / 1000)))]++;
+  const wpm = [], burst = [];
+  let c = 0;
+  for (let s = 0; s < n; s++) {
+    c += cnt[s];
+    const end = Math.min(s + 1, T / 1000), len = Math.max(0.5, end - s);
+    wpm.push(c / 5 / (Math.max(end, 0.5) / 60));
+    burst.push(cnt[s] / 5 / (len / 60));
+  }
+  return {wpm, burst, err};
+}
+function consistency(v) {
+  const m = v.reduce((a, b) => a + b, 0) / v.length;
+  if (!m) return 0;
+  const cov = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length) / m;
+  return Math.round(100 * (1 - Math.tanh(cov + cov ** 3 / 3 + cov ** 5 / 5)));
+}
+function drawChart() {
+  const d = R && R.done && R.series;
+  if (!d || result.hidden) return;
+  const W = chart.clientWidth || 600, H = 190, l = 34, r = 26, t = 8, b = 26, pw = Math.max(40, W - l - r), ph = H - t - b;
+  const n = d.wpm.length;
+  const ymax = Math.max(20, Math.ceil(Math.max(...d.wpm, ...d.burst) * 1.08 / 20) * 20);
+  const emax = Math.max(3, ...d.err);
+  const X = i => l + (n > 1 ? i * pw / (n - 1) : pw / 2), Y = v => t + ph - Math.min(v, ymax) / ymax * ph, E = v => t + ph - v / emax * ph;
+  const clampY = y => Math.max(t, Math.min(t + ph, y));
+  const smooth = p => p.map((q, i) => {
+    if (!i) return `M${q[0].toFixed(1)},${q[1].toFixed(1)}`;
+    const a = p[i - 2] || p[i - 1], o = p[i - 1], z = p[i + 1] || q;
+    const c1 = [o[0] + (q[0] - a[0]) / 6, clampY(o[1] + (q[1] - a[1]) / 6)], c2 = [q[0] - (z[0] - o[0]) / 6, clampY(q[1] - (z[1] - o[1]) / 6)];
+    return `C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${q[0].toFixed(1)},${q[1].toFixed(1)}`;
+  }).join('');
+  let s = '';
+  for (let k = 0; k <= 4; k++) {
+    const v = ymax * k / 4, y = Y(v);
+    s += `<line class="g" x1="${l}" x2="${l + pw}" y1="${y}" y2="${y}"/><text x="${l - 8}" y="${y + 4}" text-anchor="end">${Math.round(v)}</text>`;
+  }
+  const estep = emax > 6 ? Math.ceil(emax / 4) : 1;
+  for (let v = 0; v <= emax; v += estep) s += `<text x="${l + pw + 8}" y="${E(v) + 4}">${v}</text>`;
+  const xstep = Math.max(1, Math.ceil(n / Math.max(4, Math.floor(pw / 46))));
+  for (let i = 0; i < n; i += xstep) s += `<text x="${X(i)}" y="${H - 6}" text-anchor="middle">${i + 1}</text>`;
+  if (n > 1) {
+    s += `<path class="lb" d="${smooth(d.burst.map((v, i) => [X(i), Y(v)]))}"/>`;
+    s += `<path class="lw" d="${smooth(d.wpm.map((v, i) => [X(i), Y(v)]))}"/>`;
+  }
+  d.wpm.forEach((v, i) => { s += `<circle class="dot" cx="${X(i)}" cy="${Y(v)}" r="2.5"/>`; });
+  d.err.forEach((v, i) => {
+    if (!v) return;
+    const x = X(i), y = E(v), z = 4;
+    s += `<path class="ex" d="M${x - z},${y - z}L${x + z},${y + z}M${x + z},${y - z}L${x - z},${y + z}"/>`;
+  });
+  chart.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  chart.innerHTML = s;
+}
+const chartRo = new ResizeObserver(drawChart);
+chartRo.observe(chart);
+
+function finish(now) {
+  stopProbe();
+  R.done = true; R.doneAt = Date.now();
+  clearTimeout(stuckT); setHint(false); body.classList.remove('idle', 'blocked'); body.classList.add('done');
+  const n = R.text.length, T = elapsed(now), mins = T / 60000;
+  const wpm = mins > 0 ? n / 5 / mins : 0, acc = n / (n + R.errs) * 100;
+  R.series = series(T);
+  if (R.top > P.best) P.best = R.top;
+  const set = unlocked();
+  const notReady = [...set].filter(k => !isReady(k)).sort((a, b) => readiness(a) - readiness(b));
+  let stars = 1, title, msg;
+  if (acc >= 95) stars = wpm >= P.goal ? 3 : 2;
+  if (acc < 90) { title = 'slow down'; msg = 'accuracy first. type at a pace where you hit 95%, even if it feels slow.'; }
+  else if (acc < 95) { title = 'almost clean'; msg = 'same pace, fewer misses. 95% or better is the aim, and misses hold your letters back.'; }
+  else if (notReady.length) {
+    title = 'clean round';
+    const why = k => { const s = P.stats[k]; return !s || s.c < 15 ? `${k} (${s ? s.c : 0}/15 reps)` : s.r > 0.05 ? `${k} (too many misses)` : `${k} (${keyWpm(k)} wpm)`; };
+    msg = `still building: ${notReady.slice(0, 4).map(why).join(', ')}. the next letter unlocks when every letter has 15 reps, ${P.goal} wpm and few misses.`;
+  } else if (P.level < 26) {
+    P.level++;
+    const k = ORDER[P.level - 1];
+    P.newKey = k;
+    title = `new letter: ${k}`;
+    msg = `use your ${fingerOf(k)} finger and ${REACH[k] || 'go back to the home row after'}. the next rounds lean on it.`;
+  } else { title = 'all letters ready'; msg = 'every letter is at your goal. raise the goal when this starts to feel easy.'; }
+  const prev = P.hist.slice(-10);
+  const before = todayMins();
+  P.hist.push({t: Date.now(), w: Math.round(wpm * 10) / 10, a: Math.round(acc * 10) / 10, l: P.level, d: Math.round(T / 100) / 10});
+  if (P.hist.length > 300) P.hist.splice(0, P.hist.length - 300);
+  const after = todayMins();
+  save();
+  $('rW').textContent = Math.round(wpm);
+  if (prev.length >= 3) {
+    const diff = Math.round(wpm - prev.reduce((a, h) => a + h.w, 0) / prev.length);
+    $('rTrend').textContent = `${diff >= 0 ? '+' : ''}${diff} vs your last ${prev.length}`;
+  } else $('rTrend').textContent = '';
+  $('rA').textContent = Math.round(acc) + '%';
+  $('rT').textContent = Math.round(T / 1000) + 's';
+  $('rC').textContent = `${n}/${R.errs}`;
+  $('rK').textContent = consistency(R.series.burst) + '%';
+  $('rR').textContent = R.rollN ? Math.round(R.roll / R.rollN * 100) + '%' : '–';
+  $('rE').textContent = R.probes ? `${R.eyes}/${R.probes}` : '–';
+  $('rSt').textContent = R.top;
+  $('rS').innerHTML = [0, 1, 2].map(i => `<i class="${i < stars ? 'lit' : ''}">★</i>`).join('');
+  $('rTitle').textContent = title;
+  $('rMsg').textContent = msg;
+  $('rDay').textContent = before < P.daily && after >= P.daily
+    ? `that's your ${P.daily} minutes for today. short practice on more days beats long sessions, so come back tomorrow.` : '';
+  const m = Object.entries(R.missed).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $('rMiss').textContent = m.length ? 'missed: ' + m.map(([k, c]) => `${k === ' ' ? 'space' : k} ×${c}`).join(', ') : 'no misses.';
+  text.hidden = true; result.hidden = false;
+  drawChart(); markWant(); paintAll();
+}
+
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || !R) return;
+  const k = e.key;
+  if (e.repeat) { if (k.length === 1) e.preventDefault(); return; }
+  const held = [...down].some(c => c !== e.code);
+  if (k.length === 1) down.add(e.code);
+  body.classList.remove('away');
+  if (k === 'Escape' || k === 'Tab') { e.preventDefault(); newRound(); return; }
+  if (R.done) {
+    if (k === ' ' || k === 'Enter') { e.preventDefault(); if (Date.now() - R.doneAt > 400) newRound(); }
+    return;
+  }
+  if (k.length !== 1) return;
+  e.preventDefault();
+  const now = performance.now();
+  if (R.blocked) {
+    if (k === ';') {
+      R.pause += now - R.blockAt; R.blocked = false; R.last = now;
+      body.classList.remove('blocked');
+      armStuck(); scheduleProbe();
+    }
+    return;
+  }
+  if (R.probe && k === ';') { hitProbe(now); return; }
+  const caps = e.getModifierState && e.getModifierState('CapsLock');
+  $('hint').classList.toggle('warn', !!caps);
+  if (caps) { $('hk').textContent = 'caps lock'; $('hf').textContent = 'is on, turn it off'; }
+  const got = caps ? k.toLowerCase() : k;
+  if (!R.t0) { R.t0 = now; R.last = now; $('tip').classList.add('gone'); body.classList.remove('idle'); }
+  const want = R.text[R.i];
+  if (got === want) {
+    const clean = !R.miss.has(R.i);
+    if (/[a-z]/.test(want)) {
+      const s = st(want), x = clean ? 0 : 1;
+      s.h++;
+      s.r = s.r * 0.9 + x * 0.1;
+      if (R.i > 0 && clean) {
+        const dt = Math.min(3000, now - R.last);
+        s.t += dt; s.n++;
+        s.e = s.e ? s.e * 0.85 + dt * 0.15 : dt;
+        s.c++;
+      }
+    }
+    if (R.i > 0) { R.rollN++; if (held) R.roll++; }
+    R.ks.push(elapsed(now));
+    spans[R.i].classList.remove('cur', 'shake');
+    spans[R.i].classList.add(clean ? 'ok' : 'bad');
+    R.last = now; R.i++; R.streak++; if (R.streak > R.top) R.top = R.streak;
+    bump(want, false);
+    if (R.i >= R.text.length) { live(now); finish(now); return; }
+    spans[R.i].classList.add('cur');
+    markWant(); armStuck();
+  } else {
+    R.errs++; R.miss.add(R.i); R.streak = 0;
+    R.es.push(elapsed(now));
+    R.missed[want] = (R.missed[want] || 0) + 1;
+    if (/[a-z]/.test(want)) st(want).m++;
+    const sp = spans[R.i];
+    sp.classList.remove('shake'); void sp.offsetWidth; sp.classList.add('shake');
+    bump(got, true);
+    clearTimeout(stuckT);
+    setHint(P.hints !== 'off');
+  }
+  scheduleProbe();
+  live(now);
+});
+addEventListener('keyup', e => down.delete(e.code));
+
+$('letters').addEventListener('click', e => {
+  const b = e.target.closest('button[data-i]');
+  if (!b) return;
+  const i = +b.dataset.i;
+  P.level = Math.max(HOME, i + 1);
+  P.newKey = i >= HOME ? ORDER[i] : null;
+  save(); newRound();
+});
+$('cfg').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.h) P.hints = d.h;
+  else if (d.e) { P.eyes = d.e === 'on'; if (!P.eyes) stopProbe(); else if (R && R.t0 && !R.done) scheduleProbe(); }
+  else if (d.g) P.goal = +d.g;
+  else if (d.d) P.daily = +d.d;
+  save(); paintAll();
+  if (R && !R.done) armStuck();
+});
+let resetArm = 0;
+$('reset').addEventListener('click', () => {
+  if (Date.now() - resetArm < 3000) {
+    P = fresh(); save(); paintAll(); newRound();
+    $('reset').textContent = 'reset progress'; resetArm = 0;
+  } else {
+    resetArm = Date.now(); $('reset').textContent = 'click again to reset everything';
+    setTimeout(() => { if (resetArm && Date.now() - resetArm >= 3000) $('reset').textContent = 'reset progress'; }, 3100);
+  }
+});
+document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTimeout(() => b.blur(), 0); });
+addEventListener('blur', () => { body.classList.add('away'); down.clear(); stopProbe(); });
+addEventListener('focus', () => body.classList.remove('away'));
+$('away').addEventListener('click', () => { body.classList.remove('away'); window.focus(); });
+
+async function connect() {
+  try {
+    if (!window.claude?.use) return;
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+    if (!db || !user) return;
+    const id = await user.id();
+    if (!id) return;
+    const ref = db.doc('data/users/' + id + '/progress');
+    let timer;
+    const snap = await Promise.race([ref.get(), new Promise((_, no) => { timer = setTimeout(() => no(new Error('timeout')), 10000); })]);
+    clearTimeout(timer);
+    if (snap.exists) {
+      const r = tidy(JSON.parse(JSON.stringify(snap.data())));
+      if ((r.updated || 0) > (P.updated || 0)) {
+        P = r;
+        try { localStorage.setItem(SAVE, JSON.stringify(P)); } catch (e) {}
+        paintAll();
+        if (R && !R.done && !R.t0) newRound();
+      }
+      remote = ref;
+    } else if (!snap.metadata?.fromCache) remote = ref;
+  } catch (e) {}
+}
+
+function start(d) {
+  if (d && d.p && (d.p.updated || 0) > (P.updated || 0)) P = tidy(d.p);
+  window.claude?.hot?.snapshot?.(() => ({p: P}));
+  buildKb(); paintAll(); newRound();
+  if (!document.hasFocus()) body.classList.add('away');
+  connect();
+}
+const H = window.claude?.hot;
+H?.ready ? H.ready(start) : start(H?.data ?? {});
+}
+</script>
+</body>
+</html>
